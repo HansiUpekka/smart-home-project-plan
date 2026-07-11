@@ -1,10 +1,11 @@
-// lib/screens/usage_report_screen.dart
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../main.dart';
 import '../models/usage_log.dart';
 import '../providers/usage_logs_provider.dart';
+import '../providers/demo_providers.dart';
 import '../theme/app_theme.dart';
 
 class UsageReportScreen extends ConsumerWidget {
@@ -12,8 +13,12 @@ class UsageReportScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final logsAsync = ref.watch(usageLogsProvider);
-    final dailyUsage = ref.watch(dailyUsageProvider);
+    final logsAsync = kDemoMode
+        ? AsyncValue.data(ref.watch(demoLogsProvider))
+        : ref.watch(usageLogsProvider);
+    final dailyUsage = kDemoMode
+        ? ref.watch(demoDailyUsageProvider)
+        : ref.watch(dailyUsageProvider);
 
     return Container(
       decoration: const BoxDecoration(gradient: AppColors.bgGradient),
@@ -121,7 +126,7 @@ class _UsageBarChart extends StatelessWidget {
                           x: e.key,
                           barRods: [
                             BarChartRodData(
-                              toY: e.value.clamp(0, 24),
+                              toY: e.value.value.clamp(0.0, 24.0),
                               color: colors[e.key % colors.length],
                               width: 16,
                               borderRadius: const BorderRadius.vertical(

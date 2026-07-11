@@ -1,10 +1,13 @@
 // lib/screens/home_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../main.dart';
 import '../models/device.dart';
+import '../models/floor.dart';
 import '../providers/devices_provider.dart';
 import '../providers/floors_provider.dart';
 import '../providers/alerts_provider.dart';
+import '../providers/demo_providers.dart';
 import '../theme/app_theme.dart';
 import '../widgets/device_tile.dart';
 import 'floor_plan_screen.dart';
@@ -42,7 +45,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final unread = ref.watch(unreadAlertsCountProvider);
+    final unread = kDemoMode
+        ? ref.watch(demoUnreadCountProvider)
+        : ref.watch(unreadAlertsCountProvider);
 
     Widget body;
     switch (_navIndex) {
@@ -96,8 +101,13 @@ class _DashboardTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final floorsAsync = ref.watch(floorsProvider);
-    final devicesAsync = ref.watch(devicesProvider);
+    // Use demo or live providers based on mode
+    final floors = kDemoMode
+        ? ref.watch(demoFloorsProvider)
+        : ref.watch(floorsProvider).value ?? [];
+    final devices = kDemoMode
+        ? ref.watch(demoDevicesProvider)
+        : ref.watch(devicesProvider).value ?? [];
 
     return Container(
       decoration: const BoxDecoration(gradient: AppColors.bgGradient),
@@ -156,34 +166,20 @@ class _DashboardTab extends ConsumerWidget {
                     ),
                     const SizedBox(height: 20),
                     // Summary stats row
-                    devicesAsync.when(
-                      data: (devices) => _StatRow(devices: devices),
-                      loading: () => const SizedBox(height: 70),
-                      error: (_, __) => const SizedBox.shrink(),
-                    ),
+                    _StatRow(devices: devices),
                     const SizedBox(height: 24),
                   ],
                 ),
               ),
             ),
             // Floor sections with devices
-            floorsAsync.when(
-              data: (floors) => SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (ctx, i) {
-                    final floor = floors[i];
-                    return _FloorSection(floorId: floor.id, floorName: floor.name);
-                  },
-                  childCount: floors.length,
-                ),
-              ),
-              loading: () => const SliverFillRemaining(
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.teal),
-                ),
-              ),
-              error: (e, _) => SliverToBoxAdapter(
-                child: Center(child: Text('Error: $e')),
+            SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (ctx, i) {
+                  final floor = floors[i];
+                  return _FloorSection(floorId: floor.id, floorName: floor.name);
+                },
+                childCount: floors.length,
               ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
@@ -291,54 +287,52 @@ class _FloorSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final devicesAsync = ref.watch(devicesByFloorProvider(floorId));
+    final devices = kDemoMode
+        ? ref.watch(demoDevicesByFloorProvider(floorId))
+        : (ref.watch(devicesByFloorProvider(floorId)).value ?? []);
 
-    return devicesAsync.when(
-      data: (devices) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  floorName,
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineSmall
-                      ?.copyWith(color: AppColors.textPrimary),
-                ),
-                const Spacer(),
-                Text(
-                  '${devices.length} devices',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                childAspectRatio: devices.any(
-                          (d) =>
-                              d.type == DeviceType.CAMERA ||
-                              d.type == DeviceType.MULTI_SWITCH)
-                      ? 0.95
-                      : 1.15,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                floorName,
+                style: Theme.of(context)
+                    .textTheme
+                    .headlineSmall
+                    ?.copyWith(color: AppColors.textPrimary),
               ),
-              itemCount: devices.length,
-              itemBuilder: (_, i) => DeviceTile(device: devices[i]),
+              const Spacer(),
+              Text(
+                '${devices.length} devices',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: devices.any(
+                        (d) =>
+                            d.type == DeviceType.CAMERA ||
+                            d.type == DeviceType.MULTI_SWITCH)
+                    ? 0.95
+                    : 1.15,
             ),
-            const SizedBox(height: 24),
-          ],
-        ),
+            itemCount: devices.length,
+            itemBuilder: (_, i) => DeviceTile(device: devices[i]),
+          ),
+          const SizedBox(height: 24),
+        ],
       ),
-      loading: () => const SizedBox(height: 80),
-      error: (e, _) => Text('Error: $e'),
     );
   }
 }

@@ -1,7 +1,9 @@
 // lib/screens/alerts_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../main.dart';
 import '../providers/alerts_provider.dart';
+import '../providers/demo_providers.dart';
 import '../theme/app_theme.dart';
 import '../widgets/alert_card.dart';
 
@@ -10,8 +12,12 @@ class AlertsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final alertsAsync = ref.watch(alertsProvider);
-    final unread = ref.watch(unreadAlertsCountProvider);
+    final alertsAsync = kDemoMode
+        ? AsyncValue.data(ref.watch(demoAlertsProvider))
+        : ref.watch(alertsProvider);
+    final unread = kDemoMode
+        ? ref.watch(demoUnreadCountProvider)
+        : ref.watch(unreadAlertsCountProvider);
 
     return Container(
       decoration: const BoxDecoration(gradient: AppColors.bgGradient),
