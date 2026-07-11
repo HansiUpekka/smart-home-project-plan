@@ -1,0 +1,19 @@
+{
+  "database": {
+    "rules": {
+      ".read": true,
+      ".write": true
+    }
+  },
+  "hosting": {
+    "public": "simulator",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  },
+  "functions": {
+    "source": "functions"
+  }
+}
